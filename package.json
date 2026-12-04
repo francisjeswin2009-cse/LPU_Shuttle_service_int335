@@ -1,0 +1,13 @@
+{
+  "name": "lpu-shuttle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Campus shuttle app: live carts on Google Maps, seat booking, wallet and cart-code rides",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

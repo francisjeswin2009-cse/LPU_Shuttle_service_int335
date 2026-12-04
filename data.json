@@ -1,0 +1,60 @@
+{
+  "nextId": 4,
+  "users": [
+    {
+      "id": 1,
+      "phone": "9789728690",
+      "name": "Francis Jeswin",
+      "balance": 0
+    },
+    {
+      "id": 2,
+      "phone": "2234566775",
+      "name": "Francis Jeswin",
+      "balance": 0
+    }
+  ],
+  "sessions": {
+    "f17b3fa4b985e632860c37af59338956ec27125a46910687": 1,
+    "23ad95181fecd14a6743a5f830310bcf84b4d15aa82f6061": 1,
+    "73ded95e8ca75fc24b338ba941f56382785d0112165bcd5a": 2
+  },
+  "bookings": [],
+  "rides": [],
+  "txns": [],
+  "lost": [
+    {
+      "id": 3,
+      "userId": 2,
+      "item": "black bag",
+      "stop": "Uni Mall",
+      "details": "nothing",
+      "status": "open",
+      "createdAt": 1796368894160
+    }
+  ],
+  "paidOrders": [],
+  "carts": [
+    {
+      "id": 1,
+      "name": "Cart 1",
+      "code": "1001",
+      "p": 2.1738999999958253,
+      "t": 128.17389999999583
+    },
+    {
+      "id": 2,
+      "name": "Cart 2",
+      "code": "1002",
+      "p": 4.173899999996024,
+      "t": 130.17389999999602
+    },
+    {
+      "id": 3,
+      "name": "Cart 3",
+      "code": "1003",
+      "p": 0.17389999999591055,
+      "t": 132.1738999999959
+    }
+  ]
+}
