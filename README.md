@@ -1,4 +1,16 @@
-# LPU Shuttle — Render Free Web Service
+# LPU Shuttle
+
+## Running on Netlify
+
+On Netlify the website is served as static files and the API (`/api/*` and `/config.js`) runs as a Netlify Function in `netlify/functions/api.mts`. Accounts, sessions, bookings, rides, wallet transactions and lost & found reports are stored in Netlify Database (managed Postgres), so they survive redeploys. The table definitions live in `db/schema.ts`, and the migrations in `netlify/database/migrations/` are applied automatically on every deploy. No build command or extra setup is needed.
+
+Optional environment variables: `GOOGLE_MAPS_API_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`. Test wallet top-ups are available until Razorpay keys are set (or `NODE_ENV` is set to `production`).
+
+Run it locally with `netlify dev`.
+
+## Legacy: Render Free Web Service
+
+The original `server.js` below is kept for reference; the Netlify deployment does not use it.
 
 This is the web version of LPU Shuttle. It uses Node.js and its built-in SQLite module, so there is no Twilio, Neon, Supabase, paid database, or npm database package to configure.
 

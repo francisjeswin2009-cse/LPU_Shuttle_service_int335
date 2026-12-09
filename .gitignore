@@ -7,3 +7,6 @@ lpu-shuttle.sqlite
 *.sqlite-shm
 *.sqlite-wal
 .DS_Store
+
+# Local Netlify folder
+.netlify

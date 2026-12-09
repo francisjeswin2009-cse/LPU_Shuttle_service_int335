@@ -2,12 +2,20 @@
   "name": "lpu-shuttle-web",
   "version": "1.0.0",
   "private": true,
-  "description": "LPU Shuttle web application with username/password authentication and built-in SQLite storage",
+  "description": "LPU Shuttle web application with username/password authentication, running on Netlify Functions and Netlify Database",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "engines": {
     "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.4",
+    "drizzle-orm": "^1.0.0-beta.22"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^6.2.0",
+    "drizzle-kit": "^1.0.0-beta.22"
   }
 }
