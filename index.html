@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0C0F" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>LPU Shuttle</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Username and password sign in -->
+  <section id="auth" class="auth hidden">
+    <div class="auth-card glass">
+      <img class="logo" src="/logo.png" alt="LPU Shuttle logo" width="84" height="84">
+      <h2>Welcome to LPU Shuttle</h2>
+      <p class="muted">Sign in to manage your shuttle rides and bookings.</p>
+
+      <div class="seg auth-tabs" role="tablist" aria-label="Account access">
+        <button id="loginTab" class="on" type="button">Sign in</button>
+        <button id="registerTab" type="button">Create account</button>
+      </div>
+
+      <div id="loginForm">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" class="input" autocomplete="username" maxlength="20" placeholder="Enter your username">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Enter your password">
+        <button id="loginBtn" class="btn primary" style="margin-top:18px;width:100%">Sign in</button>
+      </div>
+
+      <div id="registerForm" class="hidden">
+        <label for="registerName">Full name</label>
+        <input id="registerName" class="input" autocomplete="name" maxlength="50" placeholder="Enter your full name">
+        <label for="registerUsername">Create username</label>
+        <input id="registerUsername" class="input" autocomplete="username" maxlength="20" placeholder="4–20 letters, numbers or underscore">
+        <label for="registerPassword">Create password</label>
+        <input id="registerPassword" class="input" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+        <p class="muted small">Your password is securely hashed before it is stored.</p>
+        <button id="registerBtn" class="btn primary" style="margin-top:18px;width:100%">Create account</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- App shell -->
+  <div id="shell" class="hidden">
+    <header class="topbar">
+      <button id="menuBtn" class="menu-btn" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <div class="brand"><img class="brand-logo" src="/logo.png" alt="" width="28" height="28">LPU <span>Shuttle</span></div>
+      <div class="top-actions">
+        <button id="themeToggle" class="icon-btn" aria-label="Toggle light and dark mode">☾</button>
+        <button class="pill" data-go="wallet" aria-label="Wallet balance">₹<span id="balTop">0</span></button>
+      </div>
+    </header>
+
+    <main class="main">
+
+      <!-- Home: live map -->
+      <section class="view" data-view="home">
+        <div class="map" id="map"></div>
+        <div id="mapFallback" class="card glass hidden">
+          <div class="eyebrow">Live carts</div>
+          <p class="muted small">Map could not load. Cart positions are listed below.</p>
+          <div id="fallbackCarts"></div>
+        </div>
+
+        <div class="card hero" id="nextCard"></div>
+
+        <div class="card glass">
+          <label for="homeSearch">Find your boarding stop</label>
+          <input id="homeSearch" class="input stop-search" placeholder="Search block or stop name">
+          <label for="homeFrom">I am at</label>
+          <select id="homeFrom" class="input"></select>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" data-go="take">Take a ride</button>
+          <button class="btn ghost" data-go="book">Book a seat</button>
+        </div>
+
+        <div class="section-title">Stops and blocks</div>
+        <div id="stopList" class="list card glass stop-list"></div>
+      </section>
+
+      <!-- Book a seat -->
+      <section class="view" data-view="book">
+        <h2>Book a seat</h2>
+        <p class="muted small">Pick where you board and where you are headed.</p>
+        <div class="card glass">
+          <label for="bookSearch">Search stops</label>
+          <input id="bookSearch" class="input stop-search" placeholder="Type a block or place name">
+          <label for="bookFrom">Boarding stop</label>
+          <select id="bookFrom" class="input"></select>
+          <label for="bookTo">Destination</label>
+          <select id="bookTo" class="input"></select>
+          <p class="muted small" style="margin:14px 0 0">Each seat costs ₹15 and is taken from your wallet.</p>
+        </div>
+        <div id="trips"></div>
+      </section>
+
+      <!-- Take a ride with cart ID: step 1 cart ID, step 2 passengers and luggage -->
+      <section class="view" data-view="take">
+        <h2>Take a ride</h2>
+
+        <div id="rideStep1">
+          <p class="muted small">Enter the 4-digit cart ID printed on the cart.</p>
+          <div id="demoBox" class="card glass demo-box hidden">
+            <div class="eyebrow">Demo cart ID</div>
+            <div class="demo-row">
+              <span class="demo-code" id="demoCode">----</span>
+              <span class="muted small" id="demoName"></span>
+            </div>
+            <button id="useDemo" class="btn ghost sm">Use demo ID</button>
+          </div>
+          <div class="card glass">
+            <label for="cartCode">Cart ID</label>
+            <input id="cartCode" class="input code" inputmode="numeric" maxlength="4" placeholder="0000">
+            <div id="codeMsg" class="small muted" style="margin-top:8px"></div>
+            <button id="checkCodeBtn" class="btn primary" style="margin-top:14px">Continue</button>
+          </div>
+        </div>
+
+        <div id="rideStep2" class="hidden">
+          <p class="muted small">Tell us how many people and bags are travelling.</p>
+          <div class="card glass">
+            <div class="trip-head">
+              <div>
+                <div class="eyebrow">Riding on</div>
+                <div class="trip-name" id="rideCartName"></div>
+              </div>
+              <span class="chip" id="rideFareChip"></span>
+            </div>
+
+            <div class="stepper-row">
+              <div>
+                <div class="trip-name">Passengers</div>
+                <div class="muted small">1 to 6 people</div>
+              </div>
+              <div class="stepper">
+                <button type="button" data-adj="persons:-1" aria-label="Fewer passengers">−</button>
+                <output id="personsVal">1</output>
+                <button type="button" data-adj="persons:1" aria-label="More passengers">+</button>
+              </div>
+            </div>
+
+            <div class="stepper-row">
+              <div>
+                <div class="trip-name">Luggage</div>
+                <div class="muted small">Bags, 0 to 10</div>
+              </div>
+              <div class="stepper">
+                <button type="button" data-adj="luggage:-1" aria-label="Fewer bags">−</button>
+                <output id="luggageVal">0</output>
+                <button type="button" data-adj="luggage:1" aria-label="More bags">+</button>
+              </div>
+            </div>
+
+            <button id="confirmRideBtn" class="btn primary" style="margin-top:18px">Start ride</button>
+            <button id="rideBack" class="btn ghost" style="margin-top:10px">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wallet -->
+      <section class="view" data-view="wallet">
+        <h2>Wallet</h2>
+        <div class="wallet-hero">
+          <div class="eyebrow">Available balance</div>
+          <div class="big" id="walletBig">₹0</div>
+        </div>
+        <div class="card glass">
+          <label for="topupAmt">Amount</label>
+          <input id="topupAmt" class="input" inputmode="numeric" value="100">
+          <div class="chips">
+            <button data-amt="50">₹50</button>
+            <button data-amt="100">₹100</button>
+            <button data-amt="200">₹200</button>
+            <button data-amt="500">₹500</button>
+          </div>
+          <button id="topupBtn" class="btn primary">Add money</button>
+          <p id="topupNote" class="muted small" style="margin:12px 0 0"></p>
+        </div>
+        <div class="section-title">Recent activity</div>
+        <div id="txnList" class="list card glass list-pad"></div>
+      </section>
+
+      <!-- Bookings and ride history -->
+      <section class="view" data-view="rides">
+        <h2>Rides</h2>
+        <div class="seg">
+          <button data-rtab="bookings" class="on">Bookings</button>
+          <button data-rtab="history">Ride history</button>
+        </div>
+        <div id="ridesList"></div>
+      </section>
+
+      <!-- Timetable -->
+      <section class="view" data-view="timetable">
+        <h2>Timetable</h2>
+        <p class="muted small">Next cart arriving at each stop, updated live.</p>
+        <div id="timetableList" class="list card glass list-pad"></div>
+      </section>
+
+      <!-- Lost and found -->
+      <section class="view" data-view="lost">
+        <h2>Lost and found</h2>
+        <p class="muted small">Report an item and we will reach out if it is found.</p>
+        <div class="card glass">
+          <label for="lostItem">What did you lose?</label>
+          <input id="lostItem" class="input" placeholder="e.g. Black backpack">
+          <label for="lostStop">Last seen near</label>
+          <select id="lostStop" class="input"></select>
+          <label for="lostDetails">Details</label>
+          <textarea id="lostDetails" class="input" rows="3" placeholder="Colour, size, where exactly"></textarea>
+          <button id="lostSend" class="btn primary" style="margin-top:14px">Submit report</button>
+        </div>
+        <div class="section-title">Your reports</div>
+        <div id="lostList"></div>
+      </section>
+
+      <!-- Profile and help -->
+      <section class="view" data-view="profile">
+        <h2>Profile</h2>
+        <div class="card glass profile-card">
+          <div class="avatar big-avatar" id="profAvatar">?</div>
+          <div>
+            <div class="trip-name" id="profName"></div>
+            <div class="muted" id="profUsername"></div>
+          </div>
+        </div>
+
+        <div class="section-title">Help</div>
+        <div class="card glass">
+          <p class="small"><b>Cart not moving or wrong location?</b><br><span class="muted">Ask the transport office. Live positions come from driver phones or simulated movement.</span></p>
+          <p class="small"><b>Money deducted but seat not confirmed?</b><br><span class="muted">Check Rides, then Bookings. Refunds show in your wallet history.</span></p>
+          <p class="small"><b>Cancel a seat?</b><br><span class="muted">Cancel from Rides before the cart departs and get the fare back.</span></p>
+        </div>
+
+        <button id="signout" class="btn ghost">Sign out</button>
+      </section>
+
+    </main>
+
+    <!-- Drawer opened by the menu button -->
+    <div id="scrim" class="scrim"></div>
+    <aside id="drawer" class="drawer" aria-label="Menu">
+      <div class="drawer-head">
+        <div class="avatar" id="avatar">?</div>
+        <div>
+          <div class="trip-name" id="drawerName"></div>
+          <div class="muted small" id="drawerUsername"></div>
+        </div>
+      </div>
+      <nav>
+        <button data-go="take">Take a ride</button>
+        <button data-go="timetable">Timetable</button>
+        <button data-go="lost">Lost and found</button>
+      </nav>
+    </aside>
+
+    <!-- Bottom tab bar -->
+    <nav class="tabbar" aria-label="Main">
+      <button class="tab" data-go="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home
+      </button>
+      <button class="tab" data-go="book">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Book
+      </button>
+      <button class="tab" data-go="wallet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Wallet
+      </button>
+      <button class="tab" data-go="rides">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17l1.2-5.2A2 2 0 0 1 8.1 10h7.8a2 2 0 0 1 1.9 1.8L19 17"/><path d="M3 17h18v2H3zM7 17v2M17 17v2"/></svg>Rides
+      </button>
+      <button class="tab" data-go="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Profile
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/config.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
